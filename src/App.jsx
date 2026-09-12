@@ -282,7 +282,10 @@ function ChatBot({ open, setOpen, autoQuery, clearAutoQuery }) {
       });
       const data = await res.json();
       const reply = data.reply || "Connection issue. Please call +91 8872009950.";
-      setMessages(p => [...p, { role:"assistant", content:reply }]);
+      setMessages(p => [...p, { role:"assistant", content:reply, quickReplies: data.quick_replies || [] }]);
+      if (data.open_url) {
+        window.open(data.open_url, "_blank", "noopener,noreferrer");
+      }
     } catch {
       setMessages(p => [...p, { role:"assistant", content:"Connection error. Call us at **+91 8872009950**." }]);
     } finally { setLoading(false); }
@@ -325,10 +328,22 @@ function ChatBot({ open, setOpen, autoQuery, clearAutoQuery }) {
 
           <div style={{ flex:1, overflowY:"auto", padding:"14px 12px", background:"#f8f9fa", display:"flex", flexDirection:"column", gap:"10px" }}>
             {messages.map((m,i) => (
-              <div key={i} style={{ display:"flex", justifyContent:m.role==="user"?"flex-end":"flex-start" }}>
-                {m.role==="assistant" && <div style={{ width:"26px", height:"26px", borderRadius:"50%", background:"#840A18", display:"flex", alignItems:"center", justifyContent:"center", marginRight:"7px", flexShrink:0, marginTop:"2px" }}><Bot size={13} color="white"/></div>}
-                <div style={{ maxWidth:"80%", padding:"9px 13px", borderRadius:m.role==="user"?"18px 18px 4px 18px":"18px 18px 18px 4px", background:m.role==="user"?"#840A18":"white", color:m.role==="user"?"white":"#1f2937", fontSize:"13px", lineHeight:"1.6", boxShadow:"0 2px 8px rgba(0,0,0,0.07)" }}
-                  dangerouslySetInnerHTML={{ __html:renderMD(m.content) }}/>
+              <div key={i} style={{ display:"flex", flexDirection:"column", alignItems:m.role==="user"?"flex-end":"flex-start" }}>
+                <div style={{ display:"flex", justifyContent:m.role==="user"?"flex-end":"flex-start", width:"100%" }}>
+                  {m.role==="assistant" && <div style={{ width:"26px", height:"26px", borderRadius:"50%", background:"#840A18", display:"flex", alignItems:"center", justifyContent:"center", marginRight:"7px", flexShrink:0, marginTop:"2px" }}><Bot size={13} color="white"/></div>}
+                  <div style={{ maxWidth:"80%", padding:"9px 13px", borderRadius:m.role==="user"?"18px 18px 4px 18px":"18px 18px 18px 4px", background:m.role==="user"?"#840A18":"white", color:m.role==="user"?"white":"#1f2937", fontSize:"13px", lineHeight:"1.6", boxShadow:"0 2px 8px rgba(0,0,0,0.07)" }}
+                    dangerouslySetInnerHTML={{ __html:renderMD(m.content) }}/>
+                </div>
+                {m.role==="assistant" && m.quickReplies && m.quickReplies.length > 0 && i === messages.length - 1 && (
+                  <div style={{ display:"flex", flexWrap:"wrap", gap:"6px", marginTop:"7px", marginLeft:"33px" }}>
+                    {m.quickReplies.map(opt => (
+                      <button key={opt} onClick={() => sendMessage(opt)}
+                        style={{ fontSize:"12px", padding:"6px 12px", borderRadius:"16px", border:"1.5px solid #840A18", color:"#840A18", background:"white", cursor:"pointer", fontWeight:"700" }}>
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
             {loading && (
